@@ -190,7 +190,6 @@ jobs:
 
       - name: Package artifacts
         run: bash scripts/package.sh all
-
       - name: Set device label
         run: echo "DEVICE=gki" >> "$GITHUB_ENV"
 
