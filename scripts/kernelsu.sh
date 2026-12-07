@@ -237,9 +237,11 @@ ksu_hook_configs() {
 		kconf_enable "$defconfig" CONFIG_HAVE_KPROBES
 		kconf_enable "$defconfig" CONFIG_KPROBE_EVENTS
 		kconf_enable "$defconfig" CONFIG_KRETPROBES
-			if [ "$variant" = "kernelsu-next" ]; then
-			kconf_enable "$defconfig" CONFIG_KSU_KPROBES_HOOK
-		fi
+		case "$variant" in
+			kernelsu-next|sukisu-ultra|resukisu)
+				kconf_enable "$defconfig" CONFIG_KSU_KPROBES_HOOK
+				kconf_disable "$defconfig" CONFIG_KSU_MANUAL_HOOK ;;
+		esac
 		;;
 	manual)
 		case "$variant" in
