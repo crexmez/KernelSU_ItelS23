@@ -157,7 +157,7 @@ ksu_install() {
 # Patch missing linux/pgtable.h for pre-5.10 kernels
 sucompat="${KERNEL_DIR}/drivers/kernelsu/feature/sucompat.c"
 if [ -f "$sucompat" ]; then
-  sed -i 's|#include <asm/pgtable.h>|#include <asm/pgtable.h>|' "$sucompat"
+  sed -i 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|' "$sucompat"
   info "patched pgtable include in sucompat.c"
 fi
 	# Confirm we landed on the ref we asked for, catching the silent fallback.
