@@ -1,4 +1,4 @@
-7#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Install a KernelSU variant into the kernel tree.
 #
 # Every variant ships a near-identical kernel/setup.sh that clones itself next
