@@ -154,11 +154,13 @@ ksu_install() {
 		|| die "drivers/Makefile was not wired to CONFIG_KSU for kernelsu"
 	grep -q 'drivers/kernelsu/Kconfig' "${KERNEL_DIR}/drivers/Kconfig" \
 		|| die "drivers/Kconfig was not wired up for kernelsu"
-# Patch missing linux/pgtable.h for pre-5.10 kernels
+# Patch SukiSU sucompat.c for Linux 5.4
 sucompat="${KERNEL_DIR}/drivers/kernelsu/feature/sucompat.c"
 if [ -f "$sucompat" ]; then
   sed -i 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|' "$sucompat"
-  info "patched pgtable include in sucompat.c"
+  sed -i 's|strncpy_from_user_nofault|strncpy_from_user|g' "$sucompat"
+  info "patched sucompat.c for kernel $KERNEL_VERSION"
+  grep -nE "pgtable.h|strncpy_from_user" "$sucompat" || true
 fi
 	# Confirm we landed on the ref we asked for, catching the silent fallback.
 	local head_desc head_sha
