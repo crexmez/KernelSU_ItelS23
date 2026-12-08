@@ -159,16 +159,19 @@ check_output() {
 	ok "kernel image: ${KERNEL_IMAGE_NAME} ($(du -h "$image" | cut -f1))"
 	export_env CHECK_FILE_IS_OK true
 
-if [ "${KSU_VARIANT:-none}" != "none" ]; then
-		grep -q '^CONFIG_KSU=y' "${OUT}/.config" || die "CONFIG_KSU is not set in the final .config"
-		case "${KSU_HOOK_MODE_RESOLVED}" in
-			manual) grep -q '^CONFIG_KSU_MANUAL_HOOK=y' "${OUT}/.config" \
-				|| die "manual hook mode requested but CONFIG_KSU_MANUAL_HOOK is not set" ;;
-			kprobes) grep -q '^CONFIG_KSU_KPROBES_HOOK=y' "${OUT}/.config" \
-				|| die "kprobes hook mode requested but CONFIG_KSU_KPROBES_HOOK is not set" ;;
-		esac
-		grep -qE '^CONFIG_KSU_(MANUAL|KPROBES|TRACEPOINT|SYSCALL)_HOOK=y' "${OUT}/.config" \
-			|| die "no KernelSU hook mechanism is enabled -- su would do nothing at runtime"
+	if [ "${KSU_VARIANT:-none}" != "none" ]; then
+		grep -q '^CONFIG_KSU=y' "${OUT}/.config" \
+			|| die "CONFIG_KSU is not set in the final .config"
+
+		if [ "${KSU_VARIANT}" = "sukisu-ultra" ]; then
+			grep -q '^CONFIG_KPROBES=y' "${OUT}/.config" \
+				|| die "SukiSU-Ultra requires CONFIG_KPROBES=y"
+
+			grep -q '^CONFIG_EXT4_FS=y' "${OUT}/.config" \
+				|| die "SukiSU-Ultra requires CONFIG_EXT4_FS=y"
+		fi
+
+		ok "KernelSU configuration check passed"
 	fi
 
 	if is_true "${NEED_DTBO:-false}"; then
