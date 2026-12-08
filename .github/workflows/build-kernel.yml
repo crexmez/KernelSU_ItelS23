@@ -175,6 +175,15 @@ jobs:
         if: env.KSU_VARIANT != 'none'
         run: bash scripts/kernelsu.sh
 
+      - name: Fix SukiSU pgtable include
+        if: env.KSU_VARIANT == 'sukisu-ultra'
+        run: |
+          file="$WORKSPACE/android-kernel/drivers/kernelsu/feature/sucompat.c"
+          if [ -f "$file" ]; then
+            sed -i 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|' "$file"
+            grep -n "pgtable.h" "$file"
+          fi
+
       - name: Apply kernel patches
         run: bash scripts/patches.sh all
 
