@@ -155,20 +155,24 @@ ksu_install() {
 	grep -q 'drivers/kernelsu/Kconfig' "${KERNEL_DIR}/drivers/Kconfig" \
 		|| die "drivers/Kconfig was not wired up for kernelsu"
 # Patch SukiSU-Ultra for Android 12 / Linux 5.4 compatibility
-ksu_dir="${KERNEL_DIR}/drivers/kernelsu"
+ksu_src="${KERNEL_DIR}/KernelSU/kernel"
+ksu_link="${KERNEL_DIR}/drivers/kernelsu"
+ksu_dir=""
+[ -d "$ksu_src" ] && ksu_dir="$ksu_src"
+[ -z "$ksu_dir" ] && [ -d "$ksu_link" ] && ksu_dir="$ksu_link"
 
-if [ -d "$ksu_dir" ]; then
-  echo "[+] applying SukiSU Linux 5.4 compatibility patches"
-
-  find "$ksu_dir" -type f \( -name "*.c" -o -name "*.h" \) -print0 | xargs -0 sed -i \
+if [ -n "$ksu_dir" ]; then
+  echo "[+] applying SukiSU Linux 5.4 compatibility patches in $ksu_dir"
+  find -L "$ksu_dir" -type f \( -name "*.c" -o -name "*.h" \) -print0 | xargs -0 -r sed -i \
     -e 's|#include <linux/pgtable.h>|#include <asm/pgtable.h>|g' \
     -e 's|strncpy_from_user_nofault|strncpy_from_user|g' \
     -e 's|copy_to_kernel_nofault|probe_kernel_write|g' \
     -e 's|copy_from_kernel_nofault|probe_kernel_read|g' \
     -e 's|strncpy_from_kernel_nofault|strncpy_from_unsafe|g' \
     -e 's|strnlen_user_nofault|strnlen_user|g'
-
-  grep -RInE "pgtable.h|nofault|probe_kernel_|strncpy_from_user|strncpy_from_unsafe" "$ksu_dir" || true
+  echo "[+] patches applied"
+else
+  echo "[!] KernelSU source directory not found, skipping patches"
 fi
 	# Confirm we landed on the ref we asked for, catching the silent fallback.
 	local head_desc head_sha
