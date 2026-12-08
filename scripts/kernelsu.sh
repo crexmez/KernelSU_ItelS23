@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+7#!/usr/bin/env bash
 # Install a KernelSU variant into the kernel tree.
 #
 # Every variant ships a near-identical kernel/setup.sh that clones itself next
@@ -229,18 +229,15 @@ ksu_hook_configs() {
 		mode=$KSU_HOOK_MODE_RESOLVED
 	fi
 
-	case "$mode" in
-	none) return 0 ;;
-	kprobes)
-		kconf_enable "$defconfig" CONFIG_MODULES
-		kconf_enable "$defconfig" CONFIG_KPROBES
-		kconf_enable "$defconfig" CONFIG_HAVE_KPROBES
-		kconf_enable "$defconfig" CONFIG_KPROBE_EVENTS
-		kconf_enable "$defconfig" CONFIG_KRETPROBES
-		case "$variant" in
-			kernelsu-next|sukisu-ultra|resukisu)
+			case "$variant" in
+			kernelsu-next|resukisu)
 				kconf_enable "$defconfig" CONFIG_KSU_KPROBES_HOOK
-				kconf_disable "$defconfig" CONFIG_KSU_MANUAL_HOOK ;;
+				;;
+		esac
+			manual)
+		case "$variant" in
+			kernelsu-next)  kconf_enable "$defconfig" CONFIG_KSU_MANUAL_HOOK ;;
+			resukisu)
 		esac
 		;;
 	manual)
