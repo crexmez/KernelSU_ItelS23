@@ -174,42 +174,43 @@ if [ -n "$ksu_dir" ]; then
 else
   echo "[!] KernelSU source directory not found, skipping patches"
 fi
-	# Confirm we landed on the ref we asked for, catching the silent fallback.
-	local head_desc head_sha
-	head_sha=$(git -C "$ksu_dir" rev-parse --short HEAD)
-	head_desc=$(git -C "$ksu_dir" describe --tags --always 2>/dev/null || echo "$head_sha")
-	if [ -n "$ref" ]; then
-		local want
-		want=$(git -C "$ksu_dir" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null || true)
-		if [ -n "$want" ] && [ "$want" != "$(git -C "$ksu_dir" rev-parse HEAD)" ]; then
-			die "${name} is checked out at ${head_desc}, not the requested ref '${ref}'"
-		fi
-	fi
-	ok "${name} installed at ${head_desc} (${head_sha})"
+# pkg_observer.c uses the 5.9+ fsnotify_ops.handle_inode_event hook
+pkgobs=$(find -L "$ksu_dir" -name pkg_observer.c -print -quit 2>/dev/null || true)
+if [ -n "$pkgobs" ]; then
+  python3 - "$pkgobs" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+if "ksu_handle_event_compat" in s:
+    print("[=] pkg_observer.c already patched"); sys.exit(0)
+if ".handle_inode_event" not in s:
+    print("[=] pkg_observer.c does not use handle_inode_event"); sys.exit(0)
+wrapper = '''#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 9, 0)
+static int ksu_handle_event_compat(struct fsnotify_group *group,
+				   struct inode *inode, u32 mask,
+				   const void *data, int data_type,
+				   const struct qstr *file_name, u32 cookie,
+				   struct fsnotify_iter_info *iter_info)
+{
+	return ksu_handle_inode_event(NULL, mask, inode, inode, file_name, cookie);
+}
+#endif
 
-	# --- publish facts the later steps need --------------------------------
-	local count version_label
-	count=$(git -C "$ksu_dir" rev-list --count HEAD 2>/dev/null || echo 0)
-	if git -C "$ksu_dir" describe --exact-match --tags >/dev/null 2>&1; then
-		version_label=$(git -C "$ksu_dir" describe --exact-match --tags)
-	else
-		version_label="${ref:-HEAD}-${head_sha}"
-	fi
-
-	export_env KSU_DIR "$dir"
-	export_env KSU_NAME "$name"
-	export_env KSU_REF_RESOLVED "${ref:-<latest-tag>}"
-	export_env KSU_VERSION_LABEL "$version_label"
-	export_env KSU_COMMIT_COUNT "$count"
-	export_env KSU_SUSFS_BUNDLED_REFS "$susfs_refs"
-	export_env UPLOADNAME "-${name// /_}_${version_label}"
-
-	ksu_resolve_hook_mode "${KSU_HOOK_MODE:-auto}" "$kver"
-
-	summary "| KernelSU variant | \`${name}\` |"
-	summary "| KernelSU ref | \`${ref:-latest tag}\` -> \`${version_label}\` |"
-
-	endgroup
+'''
+s = s.replace("static const struct fsnotify_ops", wrapper + "static const struct fsnotify_ops", 1)
+s = s.replace(".handle_inode_event = ksu_handle_inode_event,",
+"""#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0)
+	.handle_inode_event = ksu_handle_inode_event,
+#else
+	.handle_event = ksu_handle_event_compat,
+#endif""", 1)
+s = "#include <linux/version.h>\n" + s
+open(p, "w").write(s)
+print("[+] patched pkg_observer.c for pre-5.9 fsnotify")
+PY
+else
+  echo "[!] pkg_observer.c not found, skipping fsnotify patch"
+fi
 }
 
 # ------------------------------------------------------------ hook config ---
