@@ -118,9 +118,12 @@ build_kernel() {
 	unset DISABLE_LTO
 
 	# Custom manager signature, when the user builds their own manager APK.
-	if [ -n "${KSU_EXPECTED_SIZE:-}" ] && [ -n "${KSU_EXPECTED_HASH:-}" ]; then
+		if [ -n "${KSU_EXPECTED_SIZE:-}" ] && [ -n "${KSU_EXPECTED_HASH:-}" ]; then
 		export KSU_EXPECTED_SIZE KSU_EXPECTED_HASH
 		info "using custom manager signature (size=${KSU_EXPECTED_SIZE})"
+	else
+		unset KSU_EXPECTED_SIZE KSU_EXPECTED_HASH
+		info "no custom manager signature; letting KernelSU use its built-in default"
 	fi
 
 	local cc="clang" args
