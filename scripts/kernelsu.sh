@@ -80,7 +80,8 @@ ksu_install() {
 	[ "$variant" = "none" ] && { info "KernelSU integration disabled"; return 0; }
 
 	local repo setup_ref dir modern_ref legacy_ref susfs_refs name
-	IFS='|' read -r repo setup_ref dir modern_ref legacy_ref susfs_refs name <<<"$(ksu_registry "$variant")"
+	# shellcheck disable=SC2034  # susfs_refs reserved for SUSFS selection
+IFS='|' read -r repo setup_ref dir modern_ref legacy_ref susfs_refs name <<<"$(ksu_registry "$variant")"
 
 	group "Installing ${name}"
 	info "repository: ${repo}"
