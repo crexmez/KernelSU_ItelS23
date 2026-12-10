@@ -134,8 +134,22 @@ build_kernel() {
 		info "ccache enabled (dir: ${CCACHE_DIR})"
 	fi
 
-	cd "$KERNEL_DIR"
-	info "make ${args} ${KERNEL_CONFIG}"
+    cd "$KERNEL_DIR"
+    python3 - scripts/headers_install.sh <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+if "KSU_CI_GLOBFIX" in s:
+    print("[=] headers_install.sh already patched"); sys.exit(0)
+a = "for c in $configs"
+if a not in s:
+    print("[!] headers_install.sh: anchor 'for c in $configs' missing, NOT patched"); sys.exit(0)
+fix = 'configs=$(printf "%s\\n" "$configs" | grep "^CONFIG_" || true) # KSU_CI_GLOBFIX\n'
+s = s.replace(a, fix + a, 1)
+open(p, "w").write(s)
+print("[+] headers_install.sh patched")
+PY
+    info "make ${args} ${KERNEL_CONFIG}"
 	# shellcheck disable=SC2086
 	make -j"$(nproc --all)" CC=clang $args "${KERNEL_CONFIG}" \
 		|| die "defconfig generation failed"
